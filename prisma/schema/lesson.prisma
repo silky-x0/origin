@@ -1,0 +1,14 @@
+
+model Lesson {
+    id  String @id @default(cuid())
+    title String
+    videoUrl String?
+    position Int
+    
+    chapterId String
+    chapter   Chapter @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+    completions LessonCompletion[]
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+}

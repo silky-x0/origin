@@ -1,0 +1,15 @@
+model Chapter {
+    id String @id @default(cuid())
+    title String
+    position Int
+    description String?
+    videoUrl String?
+    isPublished Boolean @default(false)
+
+    courseId String
+    course   Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+    lessons Lesson[]
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+}
