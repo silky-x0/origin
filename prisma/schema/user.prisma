@@ -5,9 +5,11 @@ model User {
     email   String @unique
     emailVerified DateTime?
     image String?
-    accounts Account[]
-    sessions Session[]
-    enrollments Enrollment[]
+    accounts          Account[]
+    sessions          Session[]
+    enrollments       Enrollment[]
+    courses           Course[]
+    lessonCompletions LessonCompletion[]
 
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
