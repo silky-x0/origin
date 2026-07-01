@@ -127,3 +127,29 @@ A quick overview of the key directories in the project:
 | `npx prisma generate` | Generates the custom Prisma client. |
 | `npx prisma db push` | Pushes the schema changes directly to the database. |
 | `npx prisma studio` | Opens an interactive UI to view and edit database records. |
+
+---
+
+## Database Design Decisions: ID Generation (CUID vs UUIDv7)
+
+In this project, we utilize `cuid()` (specifically CUID2 via Prisma) as the default primary key generator. However, for a production SQL database under high write volume, **UUIDv7** is the recommended choice. Below is an explanation of the tradeoffs and technical rationale behind this.
+
+### The Index Fragmentation Problem
+
+When using standard B-Tree indexes (which PostgreSQL uses for primary keys), insertion order matters:
+- **Sequential IDs (Auto-Increment / Serial):** New rows are always appended to the end of the index. Index pages fill up sequentially, resulting in clean, unfragmented storage and fast writes.
+- **Random IDs (UUIDv4 / CUID2):** New rows are inserted at random locations in the index tree. This forces PostgreSQL to constantly split and rebalance index pages, causing **index fragmentation** and slower write performance over time.
+
+### Why UUIDv7 is the Right Choice for Production SQL
+
+UUIDv7 is standardized under the RFC 9562 spec (2024). It combines the best of both worlds:
+1. **Timestamp Sorting:** The first 48 bits of a UUIDv7 represent a millisecond timestamp. This guarantees that IDs sort roughly in insertion order, keeping B-Tree indexes sequential and fragmentation near-zero.
+2. **Global Uniqueness:** Like UUIDv4, it can be generated safely across distributed services without database coordination.
+
+### Why We Use CUID in This Project
+
+For the scope of this project (and many typical small-to-medium applications), we continue using Prisma's default `cuid()`:
+- **Scalability:** At this scale, write volumes are low, and index fragmentation has no observable impact on performance.
+- **Prisma Defaults:** Prisma provides out-of-the-box support for `cuid()`, making schema setup simple and clean.
+- **Future Migration:** In a high-throughput production environment, we would switch to UUIDv7 natively via Postgres (e.g., using `@default(dbgenerated("uuidv7()"))` in PostgreSQL 17+ or the `pg_uuidv7` extension in older versions).
+
